@@ -1,0 +1,14 @@
+{
+  "source": "Alpaca Market Data API v2 (alpaca-py)",
+  "feed": "sip",
+  "tickers": [
+    "SPY"
+  ],
+  "start": "2016-01-01",
+  "end_inclusive": "2026-12-01",
+  "first_date": "2016-01-04",
+  "last_date": "2026-12-01",
+  "trading_days": 2744,
+  "missing_values": 0,
+  "downloaded_at_utc": "2026-12-07T19:49:46+00:00"
+}

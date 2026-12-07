@@ -13,6 +13,7 @@ from var_es import AlpacaLoader, HistoricalSimulation, ParametricNormal, Portfol
 from var_es.plots import Charts
 
 TICKERS = ["JPM", "AAPL", "KO", "UNH"]
+BENCHMARK = ["SPY"]  # market reference only, not in the portfolio
 WEIGHTS = [0.25, 0.25, 0.25, 0.25]
 START, END = "2016-01-01", "2026-12-01"
 VALUE = 100_000
@@ -42,6 +43,7 @@ def main():
     # ---------------- Part 1: data, returns, historical simulation
     if args.download:
         prices = AlpacaLoader(TICKERS, START, END).download()
+        AlpacaLoader(BENCHMARK, START, END, data_dir="data/benchmark").download()
     else:
         prices = AlpacaLoader.load_prices("data")
     p = Portfolio(prices[TICKERS], WEIGHTS, value=VALUE)
@@ -72,6 +74,9 @@ def main():
     params = pd.DataFrame({"mean": pn.mu, "std": p.asset_returns.std().to_numpy()}, index=p.tickers)
     params.loc["Portfolio"] = [pn.mu_p, pn.sigma_p]
     params.to_csv(out2 / "normal_parameters.csv", float_format="%.8f")
+    # daily mean vector and covariance matrix (inputs for Monte Carlo)
+    pd.DataFrame(pn.cov, index=p.tickers, columns=p.tickers).to_csv(out2 / "covariance_daily.csv",
+                                                                    float_format="%.10f")
 
     r = p.all_returns()
     normality = pd.DataFrame({

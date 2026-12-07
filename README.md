@@ -118,7 +118,7 @@ Main points:
 ```bash
 pip install -r requirements.txt
 python run.py              # rebuild results/ and figures/ from data/
-python run.py --download   # download again first (needs APCA_API_KEY_ID / APCA_API_SECRET_KEY)
+python run.py --download   # download stocks and SPY again first (needs APCA_API_KEY_ID / APCA_API_SECRET_KEY)
 ```
 
 In Python or a notebook (run from the repo folder):
@@ -144,6 +144,15 @@ compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights
 
 Every model has the same interface: `fit(asset_returns, weights)`, then `var(alpha)` and `es(alpha)`.
 
+Data already prepared for parts 3 and 4:
+
+| File | Use |
+|---|---|
+| `results/part1/daily_returns.csv` | daily returns of each stock and the portfolio (backtest input) |
+| `results/part2/normal_parameters.csv` | daily mean and std of each stock and the portfolio |
+| `results/part2/covariance_daily.csv` | daily covariance matrix of the 4 stocks (Monte Carlo input) |
+| `data/benchmark/` | SPY (S&P 500 ETF), same dates, for market context; not part of the portfolio |
+
 For part 3, fill in `MonteCarloSimulation` in `var_es/models.py` with the same interface, then add
 `MonteCarloSimulation()` to the `compare([...])` list in `run.py`. The table and
 `p2_04_method_comparison.png` will include it automatically.
@@ -165,8 +174,9 @@ var_es/models.py       HistoricalSimulation, ParametricNormal, MonteCarloSimulat
 var_es/backtest.py     Backtester (TODO)
 var_es/plots.py        Charts: all figures
 data/                  raw and adjusted prices, corporate actions, metadata
+data/benchmark/        SPY, same format (market reference)
 results/part1/         returns, statistics, historical VaR/ES
-results/part2/         normal VaR/ES, normal parameters, normality tests, comparison
+results/part2/         normal VaR/ES, mean/std, covariance matrix, normality tests, comparison
 figures/               PNG figures (16:9)
 ```
 
@@ -224,8 +234,35 @@ VaR 和 ES 都用正数表示，单位是组合价值的百分比或美元。
 | 正态参数法 | $1,847 | $2,644 | $2,336 | $3,040 |
 | 蒙特卡洛 | 待完成 | 待完成 | 待完成 | 待完成 |
 
-个股和组合的百分比结果见上面英文部分的两张表，或 `results/part1/historical_var_es.csv`、
-`results/part2/parametric_var_es.csv`。
+个股和组合（历史模拟法，占组合价值的百分比）：
+
+| 资产 | VaR 95% | VaR 99% | ES 95% | ES 99% |
+|---|---|---|---|---|
+| JPM | 2.51% | 4.46% | 3.89% | 6.46% |
+| AAPL | 2.69% | 4.83% | 4.14% | 6.67% |
+| KO | 1.57% | 3.17% | 2.66% | 4.91% |
+| UNH | 2.38% | 5.18% | 4.33% | 8.71% |
+| 组合 | 1.61% | 3.11% | 2.73% | 4.97% |
+
+个股和组合（正态参数法）：
+
+| 资产 | VaR 95% | VaR 99% | ES 95% | ES 99% |
+|---|---|---|---|---|
+| JPM | 2.74% | 3.90% | 3.45% | 4.49% |
+| AAPL | 2.87% | 4.10% | 3.63% | 4.72% |
+| KO | 1.83% | 2.61% | 2.31% | 3.00% |
+| UNH | 3.03% | 4.31% | 3.81% | 4.95% |
+| 组合 | 1.85% | 2.64% | 2.34% | 3.04% |
+
+收益率统计：
+
+| 资产 | 年化收益 | 年化波动 | 偏度 | 超额峰度 | 最差单日 | 最大回撤 |
+|---|---|---|---|---|---|---|
+| JPM | 19.2% | 27.2% | 0.31 | 13.4 | -15.0%（2020-03-16） | -44% |
+| AAPL | 28.1% | 28.8% | 0.11 | 6.7 | -12.9%（2020-03-16） | -39% |
+| KO | 11.0% | 18.2% | -0.53 | 8.8 | -9.7%（2020-03-12） | -37% |
+| UNH | 12.5% | 29.8% | -1.35 | 22.3 | -22.4%（2025-04-17） | -61% |
+| 组合 | 19.6% | 18.6% | -0.36 | 16.2 | -12.9%（2020-03-16） | -36% |
 
 主要结论：
 
@@ -245,18 +282,51 @@ VaR 和 ES 都用正数表示，单位是组合价值的百分比或美元。
 ```bash
 pip install -r requirements.txt
 python run.py              # 用 data/ 里的数据重新生成 results/ 和 figures/
-python run.py --download   # 先重新下载（需要 APCA_API_KEY_ID / APCA_API_SECRET_KEY）
+python run.py --download   # 先重新下载股票和 SPY（需要 APCA_API_KEY_ID / APCA_API_SECRET_KEY）
 ```
 
-在 Python 或 notebook 里调用的例子见英文部分。所有模型的接口一样：先
-`fit(asset_returns, weights)`，再调用 `var(alpha)` 和 `es(alpha)`。
+在 Python 或 notebook 里调用（在仓库文件夹下运行）：
+
+```python
+from var_es import AlpacaLoader, Portfolio, HistoricalSimulation, ParametricNormal, compare
+
+prices = AlpacaLoader.load_prices("data")            # 读取已保存的价格，不需要 API key
+p = Portfolio(prices, weights=[0.25] * 4, value=100_000)
+
+p.asset_returns     # 每只股票的日收益率
+p.returns           # 组合日收益率
+p.summary_stats()   # 收益、波动、偏度、峰度、回撤等
+
+hs = HistoricalSimulation().fit(p.asset_returns, p.weights)
+hs.var(0.99), hs.es(0.99)                             # 小数，例如 0.0311 = 3.11%
+
+pn = ParametricNormal().fit(p.asset_returns, p.weights)
+pn.mu_p, pn.sigma_p                                   # sigma_p^2 = w' Sigma w
+
+compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights, value=100_000)
+```
+
+所有模型的接口一样：先 `fit(asset_returns, weights)`，再调用 `var(alpha)` 和 `es(alpha)`。
+
+已经为第 3、4 部分准备好的数据：
+
+| 文件 | 用途 |
+|---|---|
+| `results/part1/daily_returns.csv` | 每只股票和组合的日收益率（回测用） |
+| `results/part2/normal_parameters.csv` | 每只股票和组合的日均值、标准差 |
+| `results/part2/covariance_daily.csv` | 4 只股票的日协方差矩阵（蒙特卡洛用） |
+| `data/benchmark/` | SPY（标普 500 ETF），日期相同，用来说明市场环境，不在组合里 |
 
 第 3 部分：在 `var_es/models.py` 里补全 `MonteCarloSimulation`，接口和另外两个模型一样；
 然后把 `MonteCarloSimulation()` 加到 `run.py` 的 `compare([...])` 列表里，对比表和
 `p2_04_method_comparison.png` 会自动加上蒙特卡洛。
 
 第 4 部分：在 `var_es/backtest.py` 里补全 `Backtester.run`。每个滚动窗口重新 `fit` 一次模型，
-用它预测下一天的 VaR，不能用到未来数据。
+用它预测下一天的 VaR，不能用到未来数据：
+
+```python
+model.fit(p.asset_returns.iloc[t - window:t], p.weights).var(0.99)   # 预测第 t 天
+```
 
 ### 文件
 
@@ -268,8 +338,9 @@ var_es/models.py       HistoricalSimulation、ParametricNormal、MonteCarloSimul
 var_es/backtest.py     Backtester（待完成）
 var_es/plots.py        Charts：所有图
 data/                  原始和复权价格、公司行为、元数据
+data/benchmark/        SPY，格式相同（市场参考）
 results/part1/         收益率、统计量、历史法 VaR/ES
-results/part2/         正态法 VaR/ES、正态参数、正态性检验、对比表
+results/part2/         正态法 VaR/ES、均值/标准差、协方差矩阵、正态性检验、对比表
 figures/               图（16:9）
 ```
 
