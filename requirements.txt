@@ -1,0 +1,6 @@
+alpaca-py==0.45.0
+pandas>=2.0
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+keyring>=24   # optional: read Alpaca keys from the macOS Keychain
