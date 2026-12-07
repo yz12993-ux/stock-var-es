@@ -1,7 +1,6 @@
 {
   "source": "Alpaca Market Data API v2 (alpaca-py)",
   "feed": "sip",
-  "timeframe": "1Day",
   "tickers": [
     "JPM",
     "AAPL",
@@ -13,16 +12,6 @@
   "first_date": "2016-01-04",
   "last_date": "2026-12-01",
   "trading_days": 2744,
-  "missing_values": {
-    "JPM": 0,
-    "AAPL": 0,
-    "KO": 0,
-    "UNH": 0
-  },
-  "corporate_action_types": [
-    "cash_dividends",
-    "cash_mergers",
-    "forward_splits"
-  ],
-  "downloaded_at_utc": "2026-12-07T19:34:24+00:00"
+  "missing_values": 0,
+  "downloaded_at_utc": "2026-12-07T19:45:45+00:00"
 }

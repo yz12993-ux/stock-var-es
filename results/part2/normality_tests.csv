@@ -1,0 +1,6 @@
+,skew,excess_kurtosis,jarque_bera_stat,jarque_bera_p,normal_at_5pct
+JPM,0.309152,13.4048,20580.6,0,False
+AAPL,0.114408,6.71715,5162.84,0,False
+KO,-0.527615,8.75894,8895.61,0,False
+UNH,-1.35051,22.2538,57434.6,0,False
+Portfolio,-0.358092,16.1924,30025.2,0,False

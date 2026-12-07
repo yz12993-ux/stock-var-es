@@ -1,188 +1,277 @@
-# VaR and Expected Shortfall: JPM, AAPL, KO, UNH (2016 – 2026)
+# VaR and Expected Shortfall: JPM, AAPL, KO, UNH
 
-One-day Value-at-Risk (VaR) and Expected Shortfall (ES) for four large US stocks and an
-equal-weight portfolio, using daily data from Alpaca (4 Jan 2016 – 1 Dec 2026, 2,744 trading
-days). Includes full-sample estimates with three methods, a rolling out-of-sample backtest,
-ES risk decomposition, and ten 16:9 figures for slides.
-
-| Ticker | Company | Sector |
-|---|---|---|
-| JPM | JPMorgan Chase | Financials |
-| AAPL | Apple | Technology |
-| KO | Coca-Cola | Consumer staples |
-| UNH | UnitedHealth Group | Health care |
-
-The four come from four different sectors. None had a spin-off, ticker change or reverse
-split in the window, so split-and-dividend adjusted prices are reliable. (JNJ was
-considered and dropped because of the 2023 Kenvue spin-off.)
-
-## Key findings
-
-1. **Returns are fat-tailed.** Excess kurtosis ranges from 6.7 (AAPL) to 22.3 (UNH); a fitted
-   Student-t has about 3 degrees of freedom. Jarque-Bera rejects normality for every series.
-2. **The normal model gets the tail wrong in both directions.** At 95% it *overstates* VaR
-   (the middle of the distribution is narrower than normal); at 99% it *understates* ES by
-   29–43% compared with historical simulation.
-3. **ES is about 1.4–1.8× VaR.** VaR tells you where the bad 1% begins; ES tells you how bad
-   that 1% is on average. For UNH, 99% ES (8.7%) is 1.7× its 99% VaR (5.2%).
-4. **Diversification cuts portfolio 99% ES by 26%** (4.97% vs 6.68% for the weighted sum of
-   stand-alone ES). UNH contributes the most to portfolio ES (35%) despite a 25% weight.
-5. **Correlations are not constant.** The average pairwise correlation is 0.34, peaked at 0.69 in
-   April 2020, and has been near 0.1 in 2025–26.
-6. **Backtest: only volatility-adaptive models survive at 99%.** Over 2,493 out-of-sample days a
-   250-day historical window breached its 99% VaR 48 times (25 expected) and its breaches were
-   clustered. Filtered historical simulation (EWMA-scaled) breached 33 times and passes both
-   the Kupiec and Christoffersen tests at 5%.
-
-## Results
-
-Daily returns, adjusted for splits and dividends. Portfolio = 25% in each stock, rebalanced daily.
-
-| Asset | Ann. return | Ann. vol | Excess kurtosis | Worst day | Max drawdown |
-|---|---|---|---|---|---|
-| JPM | 19.2% | 27.2% | 13.4 | -15.0% (2020-03-16) | -44% |
-| AAPL | 28.1% | 28.8% | 6.7 | -12.9% (2020-03-16) | -39% |
-| KO | 11.0% | 18.2% | 8.8 | -9.7% (2020-03-12) | -37% |
-| UNH | 12.5% | 29.8% | 22.3 | -22.4% (2025-04-17) | -61% |
-| Portfolio | 19.6% | 18.6% | 16.2 | -12.9% (2020-03-16) | -36% |
-
-**Full-sample 1-day VaR and ES** (loss as % of position value; last column = historical ES for a
-$1,000,000 position)
-
-| Asset | Level | Hist VaR | Hist ES | Normal VaR | Normal ES | Student-t VaR | Student-t ES | Hist ES per $1M |
-|---|---|---|---|---|---|---|---|---|
-| JPM | 95% | 2.51% | 3.89% | 2.74% | 3.45% | 2.35% | 3.92% | $38,865 |
-| JPM | 99% | 4.46% | 6.46% | 3.90% | 4.49% | 4.61% | 7.15% | $64,605 |
-| AAPL | 95% | 2.69% | 4.14% | 2.87% | 3.63% | 2.57% | 4.24% | $41,437 |
-| AAPL | 99% | 4.83% | 6.67% | 4.10% | 4.72% | 5.00% | 7.63% | $66,655 |
-| KO | 95% | 1.57% | 2.66% | 1.83% | 2.31% | 1.60% | 2.62% | $26,551 |
-| KO | 99% | 3.17% | 4.91% | 2.61% | 3.00% | 3.08% | 4.67% | $49,081 |
-| UNH | 95% | 2.38% | 4.33% | 3.03% | 3.81% | 2.45% | 4.22% | $43,265 |
-| UNH | 99% | 5.18% | 8.71% | 4.31% | 4.95% | 4.95% | 7.96% | $87,058 |
-| Portfolio | 95% | 1.61% | 2.73% | 1.85% | 2.34% | 1.53% | 2.62% | $27,255 |
-| Portfolio | 99% | 3.11% | 4.97% | 2.64% | 3.04% | 3.08% | 4.86% | $49,701 |
-
-**Rolling backtest of the portfolio** (one-day-ahead forecasts, Jan 2017 – Dec 2026, 2,493 days)
-
-| Method | Level | Expected breaches | Actual | Kupiec p | Christoffersen p | ES ratio |
-|---|---|---|---|---|---|---|
-| Historical 250d | 95% | 125 | 147 | 0.045 | 0.000 | 1.08 |
-| Normal 250d | 95% | 125 | 131 | 0.563 | 0.000 | 1.34 |
-| EWMA (λ = 0.94) | 95% | 125 | 120 | 0.667 | 0.190 | 1.19 |
-| Filtered historical | 95% | 125 | 142 | 0.118 | 0.301 | 0.98 |
-| Historical 250d | 99% | 25 | 48 | 0.000 | 0.000 | 1.11 |
-| Normal 250d | 99% | 25 | 64 | 0.000 | 0.000 | 1.32 |
-| EWMA (λ = 0.94) | 99% | 25 | 52 | 0.000 | 0.026 | 1.13 |
-| Filtered historical | 99% | 25 | 33 | 0.122 | 0.078 | 1.02 |
-
-- *Kupiec p*: is the number of breaches consistent with the VaR level? (p < 0.05 = reject)
-- *Christoffersen p*: are breaches independent, or do they cluster? (p < 0.05 = clustered)
-- *ES ratio*: average realised loss on breach days ÷ average forecast ES on those days. Near 1
-  means the ES forecast was the right size; above 1 means the tail was worse than forecast.
-
-Per-stock backtests are in `results/backtest.csv`.
-
-## Figures
-
-| File | What it shows |
-|---|---|
-| `01_growth_of_1.png` | Growth of $1, log scale, with stress periods shaded |
-| `02_return_distributions.png` | Return histograms vs a normal fit, with VaR99 and ES99 marked |
-| `03_qq_plots.png` | Q-Q plots against the normal distribution (fat tails) |
-| `04_var_es_by_method.png` | 99% VaR and ES: normal vs Student-t vs historical |
-| `05_rolling_var_backtest.png` | Rolling 99% VaR (historical vs filtered historical) and breaches |
-| `06_backtest_breaches.png` | Breach counts vs expected for four models, with Kupiec p-values |
-| `07_yearly_es_heatmap.png` | 95% ES by calendar year (2020 for everyone, 2025 for UNH) |
-| `08_es_contribution.png` | Euler ES contributions and the diversification benefit |
-| `09_correlation.png` | Correlation matrix and rolling average correlation |
-| `10_drawdowns.png` | Drawdown from previous peak, each stock vs the portfolio |
-
-## Methods
-
-Returns are simple daily returns `r`; loss `L = -r`. VaR and ES are positive numbers
-(fraction of position value), 1-day horizon, at α = 95% and 99%.
-
-| Method | VaR | ES |
-|---|---|---|
-| Historical simulation | α-quantile of observed losses | mean of losses ≥ VaR |
-| Normal | −μ + σ·z_α | −μ + σ·φ(z_α)/(1−α) |
-| Student-t (MLE fit) | −m + s·t_ν⁻¹(α) | −m + s·f_ν(q)/(1−α)·(ν+q²)/(ν−1) |
-| Cornish-Fisher (CSV only) | normal quantile corrected for skew and kurtosis | — |
-
-Cornish-Fisher VaR is in `results/var_es_full_sample.csv` but left out of the figures: with
-kurtosis above about 10 the expansion is no longer reliable (it gives UNH a 99% VaR of 14.7%).
-
-**Rolling forecasts** use only data up to the previous close:
-- Historical 250d and Normal 250d: the last 250 returns.
-- EWMA: RiskMetrics variance σ²ₜ = λσ²ₜ₋₁ + (1−λ)r²ₜ₋₁ with λ = 0.94, zero mean, normal quantile.
-- Filtered historical simulation (FHS): the last 250 returns divided by their EWMA volatility,
-  then rescaled by today's EWMA volatility forecast.
-
-**ES contributions** (Euler allocation, historical): contributionᵢ = wᵢ · E[−rᵢ | L_p ≥ VaR_p].
-The contributions add up exactly to portfolio ES.
-
-## Data
-
-- Source: Alpaca Market Data API v2 through the `alpaca-py` SDK, SIP feed, daily bars.
-- `data/raw/<TICKER>_raw.csv`: as-traded OHLCV.
-- `data/raw/<TICKER>_adjusted.csv`: Alpaca `adjustment=all` (splits and dividends). Returns use these.
-- `data/prices_adjusted_close.csv`: adjusted closes for the four tickers.
-- `data/corporate_actions.csv`: dividends, the AAPL 4-for-1 split (2020-08-31) and two UNH
-  acquisitions (Change Healthcare, Amedisys; UNH was the buyer, so its prices are unaffected).
-- `data/metadata.json`: date range, row counts, download time.
-
-Checks done:
-- No missing values.
-- On the AAPL split day, raw prices show −74% and adjusted prices show a normal return.
-- Every daily move above 15% appears in both raw and adjusted prices, so these are real price
-  moves rather than adjustment errors: JPM in March 2020, AAPL on 9 Apr 2025, and UNH on
-  16 Mar 2020, 17 Apr 2025, 13 May 2025 and 27 Jan 2026.
-
-Market data is subject to Alpaca's terms of use. It is included here for coursework only.
-
-## Reproduce
-
-```bash
-pip install -r requirements.txt
-export APCA_API_KEY_ID=...        # your Alpaca key
-export APCA_API_SECRET_KEY=...
-python src/fetch_data.py          # download -> data/
-python src/analysis.py            # VaR/ES tables and backtests -> results/
-python src/plots.py               # figures -> figures/
-```
-
-`analysis.py` and `plots.py` only need the CSVs in `data/`, so they run without an Alpaca key.
-
-## Layout
-
-```
-src/fetch_data.py   download and save the data
-src/risk.py         VaR/ES estimators, rolling forecasts, Kupiec and Christoffersen tests
-src/analysis.py     builds every table in results/
-src/plots.py        builds every figure in figures/
-data/               raw and adjusted prices
-results/            CSV tables and headline.json
-figures/            PNG figures (16:9, 200 dpi)
-```
+[English](#english) | [中文](#中文)
 
 ---
 
-## 中文摘要
+## English
 
-**数据**：用 Alpaca（`alpaca-py`）下载 JPM、AAPL、KO、UNH 的日线数据，区间 2016-01-04 至
-2026-12-01，共 2,744 个交易日。价格经拆股和分红调整。组合为四只股票各 25%，每日再平衡。
+Group project: estimate the 1-day Value-at-Risk (VaR) and Expected Shortfall (ES) of a
+4-stock portfolio with three methods, then backtest them.
 
-**方法**：
-- 1 日 VaR 和 ES，置信水平 95% 和 99%
-- 全样本用三种方法：历史模拟、正态、Student-t
-- 滚动 250 天做样本外回测，比较四个模型：历史模拟、正态、EWMA、过滤历史模拟（FHS）
-- 用 Kupiec 和 Christoffersen 检验回测结果
-- 用 Euler 分解算出每只股票对组合 ES 的贡献
+| Part | Content | Status |
+|---|---|---|
+| 1 | Download prices, stock and portfolio returns, historical simulation VaR/ES | done |
+| 2 | Parametric (normal) VaR/ES, check whether returns are normal | done |
+| 3 | Monte Carlo VaR/ES | TODO: `var_es/models.py` → `MonteCarloSimulation` |
+| 4 | Backtest all three methods (Kupiec test) and final comparison | TODO: `var_es/backtest.py` → `Backtester` |
+| 5 | Slides | figures in `figures/` |
 
-**主要结论**：
-1. 收益率是厚尾分布：超额峰度在 6.7 到 22.3 之间，拟合出的 t 分布自由度约为 3。
-2. 正态模型在 95% 时高估 VaR，在 99% 时低估 ES，低估幅度为 29%–43%。
-3. ES 约为 VaR 的 1.4–1.8 倍。
-4. 分散化让组合的 99% ES 下降了 26%。UNH 权重是 25%，但对组合 ES 的贡献最大（35%）。
-5. 相关性会变：平均为 0.34，2020 年 4 月升到 0.69，2025–26 年在 0.1 左右。
-6. 99% 回测中，固定窗口的历史模拟突破 48 次（预期 25 次），而且突破集中出现。只有 FHS 在两个置信水平下都通过检验。
+### Setup
+
+| Item | Choice |
+|---|---|
+| Stocks | JPM (bank), AAPL (tech), KO (consumer staples), UNH (health care) |
+| Weights | 25% each, held fixed every day (= daily rebalancing) |
+| Data | Alpaca daily bars, adjusted for splits and dividends, 2016-01-04 to 2026-12-01 (2,744 days) |
+| Horizon | 1 trading day |
+| Portfolio value | $100,000 |
+| Confidence levels | 95% and 99% |
+
+The four stocks come from different sectors and none had a spin-off or ticker change in the
+period, so adjusted prices are clean. (JNJ was dropped because of the 2023 Kenvue spin-off.)
+
+Returns and losses:
+
+```
+r_i,t = P_i,t / P_i,t-1 - 1
+r_p,t = sum_i w_i * r_i,t
+L     = -r_p
+VaR_a = Q_a(L)                  (a = 0.95 or 0.99)
+ES_a  = E[L | L >= VaR_a]
+```
+
+VaR and ES are reported as positive numbers, in % of portfolio value and in dollars.
+
+### Results (parts 1 and 2)
+
+Portfolio, 1 day, on $100,000:
+
+| Method | VaR 95% | VaR 99% | ES 95% | ES 99% |
+|---|---|---|---|---|
+| Historical simulation | $1,605 | $3,108 | $2,725 | $4,970 |
+| Parametric (normal) | $1,847 | $2,644 | $2,336 | $3,040 |
+| Monte Carlo | TODO | TODO | TODO | TODO |
+
+Each stock on its own, historical simulation:
+
+| Asset | VaR 95% | VaR 99% | ES 95% | ES 99% |
+|---|---|---|---|---|
+| JPM | 2.51% | 4.46% | 3.89% | 6.46% |
+| AAPL | 2.69% | 4.83% | 4.14% | 6.67% |
+| KO | 1.57% | 3.17% | 2.66% | 4.91% |
+| UNH | 2.38% | 5.18% | 4.33% | 8.71% |
+| Portfolio | 1.61% | 3.11% | 2.73% | 4.97% |
+
+Each stock on its own, normal:
+
+| Asset | VaR 95% | VaR 99% | ES 95% | ES 99% |
+|---|---|---|---|---|
+| JPM | 2.74% | 3.90% | 3.45% | 4.49% |
+| AAPL | 2.87% | 4.10% | 3.63% | 4.72% |
+| KO | 1.83% | 2.61% | 2.31% | 3.00% |
+| UNH | 3.03% | 4.31% | 3.81% | 4.95% |
+| Portfolio | 1.85% | 2.64% | 2.34% | 3.04% |
+
+Return statistics:
+
+| Asset | Ann. return | Ann. vol | Skew | Excess kurtosis | Worst day | Max drawdown |
+|---|---|---|---|---|---|---|
+| JPM | 19.2% | 27.2% | 0.31 | 13.4 | -15.0% (2020-03-16) | -44% |
+| AAPL | 28.1% | 28.8% | 0.11 | 6.7 | -12.9% (2020-03-16) | -39% |
+| KO | 11.0% | 18.2% | -0.53 | 8.8 | -9.7% (2020-03-12) | -37% |
+| UNH | 12.5% | 29.8% | -1.35 | 22.3 | -22.4% (2025-04-17) | -61% |
+| Portfolio | 19.6% | 18.6% | -0.36 | 16.2 | -12.9% (2020-03-16) | -36% |
+
+Main points:
+
+1. Returns are not normal. Excess kurtosis is 6.7 to 22.3 (a normal distribution has 0) and the
+   Jarque-Bera test rejects normality for every stock and for the portfolio (p ≈ 0).
+2. The normal model gives a higher VaR than history at 95% but a lower one at 99%. Real returns
+   have a narrower middle and fatter tails than the normal curve.
+3. At 99%, normal ES ($3,040) is 39% below historical ES ($4,970). The normal model misses
+   most of the extreme-loss risk.
+4. ES is 1.4 to 1.8 times VaR. VaR is where the worst 1% or 5% of days start; ES is how bad those
+   days are on average.
+5. Diversification cuts the portfolio's 99% ES by 26% compared with adding up each stock's
+   stand-alone ES. UNH contributes the most (35% of portfolio ES) with only a 25% weight.
+6. Correlation between the stocks averages 0.34 but rose to 0.69 in 2020.
+7. Historical 99% ES uses only the 28 worst days out of 2,743, so it depends heavily on a few
+   events (March 2020, UNH in 2025).
+
+### Figures
+
+| File | Part | Content |
+|---|---|---|
+| `p1_01_growth_of_1.png` | 1 | Growth of $1, log scale, stress periods shaded |
+| `p1_02_correlation.png` | 1 | Correlation matrix and rolling 1-year average correlation |
+| `p1_03_drawdowns.png` | 1 | Drawdown of each stock vs the portfolio |
+| `p1_04_yearly_hist_es.png` | 1 | Historical 95% ES by year |
+| `p1_05_hist_es_contribution.png` | 1 | Each stock's contribution to portfolio ES (99%) |
+| `p2_01_return_vs_normal.png` | 2 | Return histograms with a normal curve |
+| `p2_02_qq_plots.png` | 2 | Q-Q plots against the normal distribution |
+| `p2_03_normal_vs_actual_tail.png` | 2 | Actual portfolio losses with historical and normal VaR/ES |
+| `p2_04_method_comparison.png` | 2 | VaR/ES by method (Monte Carlo is added automatically once done) |
+
+### How to use the code
+
+```bash
+pip install -r requirements.txt
+python run.py              # rebuild results/ and figures/ from data/
+python run.py --download   # download again first (needs APCA_API_KEY_ID / APCA_API_SECRET_KEY)
+```
+
+In Python or a notebook (run from the repo folder):
+
+```python
+from var_es import AlpacaLoader, Portfolio, HistoricalSimulation, ParametricNormal, compare
+
+prices = AlpacaLoader.load_prices("data")            # saved prices, no API key needed
+p = Portfolio(prices, weights=[0.25] * 4, value=100_000)
+
+p.asset_returns     # daily returns of each stock
+p.returns           # daily portfolio returns
+p.summary_stats()   # return, vol, skew, kurtosis, drawdown ...
+
+hs = HistoricalSimulation().fit(p.asset_returns, p.weights)
+hs.var(0.99), hs.es(0.99)                             # fractions, e.g. 0.0311 = 3.11%
+
+pn = ParametricNormal().fit(p.asset_returns, p.weights)
+pn.mu_p, pn.sigma_p                                   # sigma_p^2 = w' Sigma w
+
+compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights, value=100_000)
+```
+
+Every model has the same interface: `fit(asset_returns, weights)`, then `var(alpha)` and `es(alpha)`.
+
+For part 3, fill in `MonteCarloSimulation` in `var_es/models.py` with the same interface, then add
+`MonteCarloSimulation()` to the `compare([...])` list in `run.py`. The table and
+`p2_04_method_comparison.png` will include it automatically.
+
+For part 4, fill in `Backtester.run` in `var_es/backtest.py`. Because all models share the same
+interface, the backtest can refit any of them on each rolling window:
+
+```python
+model.fit(p.asset_returns.iloc[t - window:t], p.weights).var(0.99)   # forecast for day t
+```
+
+### Files
+
+```
+run.py                 runs parts 1 and 2
+var_es/data.py         AlpacaLoader: download and save data
+var_es/portfolio.py    Portfolio: returns and stock statistics
+var_es/models.py       HistoricalSimulation, ParametricNormal, MonteCarloSimulation (TODO), compare
+var_es/backtest.py     Backtester (TODO)
+var_es/plots.py        Charts: all figures
+data/                  raw and adjusted prices, corporate actions, metadata
+results/part1/         returns, statistics, historical VaR/ES
+results/part2/         normal VaR/ES, normal parameters, normality tests, comparison
+figures/               PNG figures (16:9)
+```
+
+Data checks: no missing values; the AAPL 4-for-1 split (2020-08-31) is handled correctly in the
+adjusted prices; every daily move above 15% appears in both raw and adjusted prices, so these are
+real price moves. Market data is from Alpaca and used for coursework only.
+
+---
+
+## 中文
+
+小组作业：用三种方法计算 4 只股票组合的 1 日 VaR 和 ES，再做回测。
+
+| 部分 | 内容 | 状态 |
+|---|---|---|
+| 1 | 下载数据，计算个股和组合收益率，历史模拟法 VaR/ES | 已完成 |
+| 2 | 正态参数法 VaR/ES，检验收益率是否服从正态分布 | 已完成 |
+| 3 | 蒙特卡洛 VaR/ES | 待完成：`var_es/models.py` 里的 `MonteCarloSimulation` |
+| 4 | 三种方法的回测（Kupiec 检验）和最终对比 | 待完成：`var_es/backtest.py` 里的 `Backtester` |
+| 5 | PPT | 图在 `figures/` |
+
+### 设置
+
+| 项目 | 选择 |
+|---|---|
+| 股票 | JPM（银行）、AAPL（科技）、KO（必需消费）、UNH（医疗） |
+| 权重 | 各 25%，每天保持不变（即每日再平衡） |
+| 数据 | Alpaca 日线，经拆股和分红调整，2016-01-04 至 2026-12-01（2,744 个交易日） |
+| 期限 | 1 个交易日 |
+| 组合金额 | $100,000 |
+| 置信水平 | 95% 和 99% |
+
+四只股票来自不同行业，样本期内都没有分拆或改代码，所以复权价格是干净的。
+（JNJ 因为 2023 年分拆 Kenvue 没有选。）
+
+收益率和损失：
+
+```
+r_i,t = P_i,t / P_i,t-1 - 1
+r_p,t = sum_i w_i * r_i,t
+L     = -r_p
+VaR_a = Q_a(L)                  (a = 0.95 或 0.99)
+ES_a  = E[L | L >= VaR_a]
+```
+
+VaR 和 ES 都用正数表示，单位是组合价值的百分比或美元。
+
+### 结果（第 1、2 部分）
+
+组合，1 日，本金 $100,000：
+
+| 方法 | VaR 95% | VaR 99% | ES 95% | ES 99% |
+|---|---|---|---|---|
+| 历史模拟法 | $1,605 | $3,108 | $2,725 | $4,970 |
+| 正态参数法 | $1,847 | $2,644 | $2,336 | $3,040 |
+| 蒙特卡洛 | 待完成 | 待完成 | 待完成 | 待完成 |
+
+个股和组合的百分比结果见上面英文部分的两张表，或 `results/part1/historical_var_es.csv`、
+`results/part2/parametric_var_es.csv`。
+
+主要结论：
+
+1. 收益率不服从正态分布。超额峰度在 6.7 到 22.3 之间（正态分布为 0），Jarque-Bera 检验对每只
+   股票和组合都拒绝正态（p ≈ 0）。
+2. 正态模型在 95% 时给出的 VaR 比历史高，在 99% 时比历史低。真实收益中间更集中、尾部更厚。
+3. 99% 时，正态 ES（$3,040）比历史 ES（$4,970）低 39%，正态模型漏掉了大部分极端损失。
+4. ES 是 VaR 的 1.4 到 1.8 倍。VaR 是最差 1% 或 5% 那些天的起点，ES 是这些天平均亏多少。
+5. 和把每只股票单独的 ES 加起来相比，分散化让组合 99% ES 下降 26%。UNH 权重只有 25%，
+   却贡献了 35% 的组合 ES。
+6. 股票之间的相关系数平均 0.34，2020 年升到 0.69。
+7. 历史法的 99% ES 只用了 2,743 天里最差的 28 天，结果很依赖少数事件（2020 年 3 月、
+   UNH 2025 年）。
+
+### 代码怎么用
+
+```bash
+pip install -r requirements.txt
+python run.py              # 用 data/ 里的数据重新生成 results/ 和 figures/
+python run.py --download   # 先重新下载（需要 APCA_API_KEY_ID / APCA_API_SECRET_KEY）
+```
+
+在 Python 或 notebook 里调用的例子见英文部分。所有模型的接口一样：先
+`fit(asset_returns, weights)`，再调用 `var(alpha)` 和 `es(alpha)`。
+
+第 3 部分：在 `var_es/models.py` 里补全 `MonteCarloSimulation`，接口和另外两个模型一样；
+然后把 `MonteCarloSimulation()` 加到 `run.py` 的 `compare([...])` 列表里，对比表和
+`p2_04_method_comparison.png` 会自动加上蒙特卡洛。
+
+第 4 部分：在 `var_es/backtest.py` 里补全 `Backtester.run`。每个滚动窗口重新 `fit` 一次模型，
+用它预测下一天的 VaR，不能用到未来数据。
+
+### 文件
+
+```
+run.py                 运行第 1、2 部分
+var_es/data.py         AlpacaLoader：下载和保存数据
+var_es/portfolio.py    Portfolio：收益率和个股统计
+var_es/models.py       HistoricalSimulation、ParametricNormal、MonteCarloSimulation（待完成）、compare
+var_es/backtest.py     Backtester（待完成）
+var_es/plots.py        Charts：所有图
+data/                  原始和复权价格、公司行为、元数据
+results/part1/         收益率、统计量、历史法 VaR/ES
+results/part2/         正态法 VaR/ES、正态参数、正态性检验、对比表
+figures/               图（16:9）
+```
+
+数据检查：没有缺失值；AAPL 2020-08-31 的 1 拆 4 在复权价格里处理正确；单日涨跌超过 15% 的
+日子在原始和复权价格里都存在，是真实行情。数据来自 Alpaca，只用于课程作业。

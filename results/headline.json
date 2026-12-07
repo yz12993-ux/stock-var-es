@@ -1,9 +1,0 @@
-{
-  "sample": "2016-01-05 to 2026-12-01 (2743 daily returns)",
-  "portfolio": "equal weight 25% JPM/AAPL/KO/UNH, rebalanced daily",
-  "portfolio_HS_VaR_99": 0.03108487527235695,
-  "portfolio_HS_ES_99": 0.04970084201689294,
-  "portfolio_HS_VaR_95": 0.016052648644321255,
-  "portfolio_HS_ES_95": 0.02725474799633474,
-  "diversification_benefit_ES_99": 0.25652762423311937
-}
