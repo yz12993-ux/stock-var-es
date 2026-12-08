@@ -13,7 +13,7 @@ Group project: estimate the 1-day Value-at-Risk (VaR) and Expected Shortfall (ES
 |---|---|---|
 | 1 | Download prices, stock and portfolio returns, historical simulation VaR/ES | done |
 | 2 | Parametric (normal) VaR/ES, check whether returns are normal | done |
-| 3 | Monte Carlo VaR/ES | TODO: `var_es/models.py` → `MonteCarloSimulation` |
+| 3 | Monte Carlo VaR/ES (normal and Student-t) | done |
 | 4 | Backtest all three methods (Kupiec test) and final comparison | TODO: `var_es/backtest.py` → `Backtester` |
 | 5 | Slides | figures in `figures/` |
 
@@ -43,7 +43,7 @@ ES_a  = E[L | L >= VaR_a]
 
 VaR and ES are reported as positive numbers, in % of portfolio value and in dollars.
 
-### Results (parts 1 and 2)
+### Results (parts 1 to 3)
 
 Portfolio, 1 day, on $100,000:
 
@@ -51,7 +51,8 @@ Portfolio, 1 day, on $100,000:
 |---|---|---|---|---|
 | Historical simulation | $1,605 | $3,108 | $2,725 | $4,970 |
 | Parametric (normal) | $1,847 | $2,644 | $2,336 | $3,040 |
-| Monte Carlo | TODO | TODO | TODO | TODO |
+| Monte Carlo (normal) | $1,841 | $2,653 | $2,328 | $3,026 |
+| Monte Carlo (t, df = 3.4) | $1,518 | $2,846 | $2,432 | $4,254 |
 
 Each stock on its own, historical simulation:
 
@@ -98,6 +99,12 @@ Main points:
 6. Correlation between the stocks averages 0.34 but rose to 0.69 in 2020.
 7. Historical 99% ES uses only the 28 worst days out of 2,743, so it depends heavily on a few
    events (March 2020, UNH in 2025).
+8. Monte Carlo with normal returns gives almost the same numbers as the parametric method, because
+   both use the same mean and covariance. The distribution matters, not the simulation itself.
+9. Monte Carlo with Student-t returns raises 99% ES to $4,254. That is 14% below history, compared
+   with 39% for the normal model. It is still below history on all four measures.
+10. With 100,000 simulations, changing the random seed moves the t model's 99% VaR by about $26 and
+    its 99% ES by about $79 (one standard deviation).
 
 ### Figures
 
@@ -111,7 +118,9 @@ Main points:
 | `p2_01_return_vs_normal.png` | 2 | Return histograms with a normal curve |
 | `p2_02_qq_plots.png` | 2 | Q-Q plots against the normal distribution |
 | `p2_03_normal_vs_actual_tail.png` | 2 | Actual portfolio losses with historical and normal VaR/ES |
-| `p2_04_method_comparison.png` | 2 | VaR/ES by method (Monte Carlo is added automatically once done) |
+| `p2_04_method_comparison.png` | 2, 3 | VaR/ES by method, including Monte Carlo |
+| `p3_01_tail_probability.png` | 3 | How often large losses happen: actual vs simulated |
+| `p3_02_mc_convergence.png` | 3 | How VaR/ES settle as the number of simulations grows |
 
 ### How to use the code
 
@@ -144,7 +153,7 @@ compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights
 
 Every model has the same interface: `fit(asset_returns, weights)`, then `var(alpha)` and `es(alpha)`.
 
-Data already prepared for parts 3 and 4:
+Data files used by parts 3 and 4:
 
 | File | Use |
 |---|---|
@@ -153,9 +162,9 @@ Data already prepared for parts 3 and 4:
 | `results/part2/covariance_daily.csv` | daily covariance matrix of the 4 stocks (Monte Carlo input) |
 | `data/benchmark/` | SPY (S&P 500 ETF), same dates, for market context; not part of the portfolio |
 
-For part 3, fill in `MonteCarloSimulation` in `var_es/models.py` with the same interface, then add
-`MonteCarloSimulation()` to the `compare([...])` list in `run.py`. The table and
-`p2_04_method_comparison.png` will include it automatically.
+Part 3: `MonteCarloSimulation(dist="t")` (default) or `MonteCarloSimulation(dist="normal")`. Both
+simulate 100,000 days for the 4 stocks jointly with seed 42. For part 4, pass either one to the
+backtest; one refit on a 500-day window takes about 0.02 seconds.
 
 For part 4, fill in `Backtester.run` in `var_es/backtest.py`. Because all models share the same
 interface, the backtest can refit any of them on each rolling window:
@@ -167,16 +176,17 @@ model.fit(p.asset_returns.iloc[t - window:t], p.weights).var(0.99)   # forecast 
 ### Files
 
 ```
-run.py                 runs parts 1 and 2
+run.py                 runs parts 1 to 3
 var_es/data.py         AlpacaLoader: download and save data
 var_es/portfolio.py    Portfolio: returns and stock statistics
-var_es/models.py       HistoricalSimulation, ParametricNormal, MonteCarloSimulation (TODO), compare
+var_es/models.py       HistoricalSimulation, ParametricNormal, MonteCarloSimulation, compare
 var_es/backtest.py     Backtester (TODO)
 var_es/plots.py        Charts: all figures
 data/                  raw and adjusted prices, corporate actions, metadata
 data/benchmark/        SPY, same format (market reference)
 results/part1/         returns, statistics, historical VaR/ES
 results/part2/         normal VaR/ES, mean/std, covariance matrix, normality tests, comparison
+results/part3/         Monte Carlo VaR/ES, Student-t parameters, convergence runs
 figures/               PNG figures (16:9)
 ```
 
@@ -194,7 +204,7 @@ real price moves. Market data is from Alpaca and used for coursework only.
 |---|---|---|
 | 1 | 下载数据，计算个股和组合收益率，历史模拟法 VaR/ES | 已完成 |
 | 2 | 正态参数法 VaR/ES，检验收益率是否服从正态分布 | 已完成 |
-| 3 | 蒙特卡洛 VaR/ES | 待完成：`var_es/models.py` 里的 `MonteCarloSimulation` |
+| 3 | 蒙特卡洛 VaR/ES（正态和 t 分布） | 已完成 |
 | 4 | 三种方法的回测（Kupiec 检验）和最终对比 | 待完成：`var_es/backtest.py` 里的 `Backtester` |
 | 5 | PPT | 图在 `figures/` |
 
@@ -224,7 +234,7 @@ ES_a  = E[L | L >= VaR_a]
 
 VaR 和 ES 都用正数表示，单位是组合价值的百分比或美元。
 
-### 结果（第 1、2 部分）
+### 结果（第 1 至 3 部分）
 
 组合，1 日，本金 $100,000：
 
@@ -232,7 +242,8 @@ VaR 和 ES 都用正数表示，单位是组合价值的百分比或美元。
 |---|---|---|---|---|
 | 历史模拟法 | $1,605 | $3,108 | $2,725 | $4,970 |
 | 正态参数法 | $1,847 | $2,644 | $2,336 | $3,040 |
-| 蒙特卡洛 | 待完成 | 待完成 | 待完成 | 待完成 |
+| 蒙特卡洛（正态） | $1,841 | $2,653 | $2,328 | $3,026 |
+| 蒙特卡洛（t 分布，自由度 3.4） | $1,518 | $2,846 | $2,432 | $4,254 |
 
 个股和组合（历史模拟法，占组合价值的百分比）：
 
@@ -276,6 +287,9 @@ VaR 和 ES 都用正数表示，单位是组合价值的百分比或美元。
 6. 股票之间的相关系数平均 0.34，2020 年升到 0.69。
 7. 历史法的 99% ES 只用了 2,743 天里最差的 28 天，结果很依赖少数事件（2020 年 3 月、
    UNH 2025 年）。
+8. 正态蒙特卡洛和正态参数法的结果几乎一样，因为两者用的均值和协方差相同。
+9. t 分布蒙特卡洛的 99% ES 是 $4,254，比历史低 14%，而正态模型低 39%。四个指标仍然都低于历史值。
+10. 模拟 100,000 次时，换随机种子会让 t 模型的 99% VaR 变动约 $26，99% ES 变动约 $79（一个标准差）。
 
 ### 代码怎么用
 
@@ -308,7 +322,7 @@ compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights
 
 所有模型的接口一样：先 `fit(asset_returns, weights)`，再调用 `var(alpha)` 和 `es(alpha)`。
 
-已经为第 3、4 部分准备好的数据：
+第 3、4 部分用到的数据：
 
 | 文件 | 用途 |
 |---|---|
@@ -317,9 +331,8 @@ compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights
 | `results/part2/covariance_daily.csv` | 4 只股票的日协方差矩阵（蒙特卡洛用） |
 | `data/benchmark/` | SPY（标普 500 ETF），日期相同，用来说明市场环境，不在组合里 |
 
-第 3 部分：在 `var_es/models.py` 里补全 `MonteCarloSimulation`，接口和另外两个模型一样；
-然后把 `MonteCarloSimulation()` 加到 `run.py` 的 `compare([...])` 列表里，对比表和
-`p2_04_method_comparison.png` 会自动加上蒙特卡洛。
+第 3 部分：`MonteCarloSimulation(dist="t")`（默认）或 `MonteCarloSimulation(dist="normal")`，
+对 4 只股票联合模拟 100,000 天，随机种子 42。第 4 部分回测时可以直接传入其中一个。
 
 第 4 部分：在 `var_es/backtest.py` 里补全 `Backtester.run`。每个滚动窗口重新 `fit` 一次模型，
 用它预测下一天的 VaR，不能用到未来数据：
@@ -331,16 +344,17 @@ model.fit(p.asset_returns.iloc[t - window:t], p.weights).var(0.99)   # 预测第
 ### 文件
 
 ```
-run.py                 运行第 1、2 部分
+run.py                 运行第 1 至 3 部分
 var_es/data.py         AlpacaLoader：下载和保存数据
 var_es/portfolio.py    Portfolio：收益率和个股统计
-var_es/models.py       HistoricalSimulation、ParametricNormal、MonteCarloSimulation（待完成）、compare
+var_es/models.py       HistoricalSimulation、ParametricNormal、MonteCarloSimulation、compare
 var_es/backtest.py     Backtester（待完成）
 var_es/plots.py        Charts：所有图
 data/                  原始和复权价格、公司行为、元数据
 data/benchmark/        SPY，格式相同（市场参考）
 results/part1/         收益率、统计量、历史法 VaR/ES
 results/part2/         正态法 VaR/ES、均值/标准差、协方差矩阵、正态性检验、对比表
+results/part3/         蒙特卡洛 VaR/ES、t 分布参数、收敛结果
 figures/               图（16:9）
 ```
 

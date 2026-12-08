@@ -8,11 +8,12 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from scipy import stats
 
-from .models import HistoricalSimulation, ParametricNormal
+from .models import HistoricalSimulation, MonteCarloSimulation, ParametricNormal
 
 STOCK_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#6a4ce2"]
 PORT_COLOR = "#191919"
-METHOD_COLOR = {"Historical": "#008a17", "Normal": "#6a4ce2", "Monte Carlo": "#ee7fac"}
+METHOD_COLOR = {"Historical": "#008a17", "Normal": "#6a4ce2", "Monte Carlo (normal)": "#ee7fac",
+                "Monte Carlo (t)": "#f47230"}
 INK, INK2 = "#191919", "#666666"
 BLUES = LinearSegmentedColormap.from_list(
     "blues", ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"])
@@ -40,7 +41,7 @@ def _usd(x):
 
 
 class Charts:
-    """Draws every figure for steps 1-3 into `out_dir`."""
+    """Draws every figure for parts 1-3 into `out_dir`."""
 
     def __init__(self, portfolio, out_dir="figures", source_note=""):
         self.p = portfolio
@@ -281,6 +282,66 @@ class Charts:
                    "they add up to portfolio ES (historical simulation).")
         return pd.DataFrame({"weighted_standalone_ES": alone, "contribution_to_ES": contrib,
                              "share": contrib / contrib.sum()})
+
+    def tail_probability(self, models):
+        """How often a loss bigger than x happens: actual days vs simulated days (log scale)."""
+        fig, ax = plt.subplots()
+        losses = np.sort(-self.p.returns.to_numpy()) * self.p.value
+        n = len(losses)
+        ax.scatter(losses, (n - np.arange(n)) / n, s=26, color=METHOD_COLOR["Historical"], lw=0, zorder=3,
+                   label=f"Actual ({n:,} days)")
+        hi = losses.max() * 1.05
+        x = np.linspace(500, hi, 300)
+        for m in models:
+            sim = np.sort(m.losses) * self.p.value
+            count = len(sim) - np.searchsorted(sim, x)
+            keep = count >= 30  # too few simulated days beyond this point
+            lab = m.name + (f", df = {m.df:.1f}" if np.isfinite(m.df) else "")
+            ax.plot(x[keep], count[keep] / len(sim), color=METHOD_COLOR[m.name], lw=2.6, label=lab)
+        for a in (0.95, 0.99):
+            ax.axhline(1 - a, color=INK2, lw=1, ls=(0, (4, 3)))
+            ax.text(hi, (1 - a) * 1.06, f"{a:.0%} VaR level", ha="right", va="bottom", fontsize=12, color=INK2)
+        ax.set_yscale("log")
+        ax.set_xlim(500, hi)
+        ax.set_ylim(1e-4, 0.4)
+        ticks = [0.1, 0.01, 0.001, 0.0001]
+        ax.set_yticks(ticks, [f"{t:.2%}" if t < 0.001 else f"{t:.1%}" for t in ticks])
+        ax.xaxis.set_major_formatter(lambda v, _: f"${v / 1000:.0f}k")
+        ax.set_xlabel(f"Daily loss on a {_usd(self.p.value)} portfolio")
+        ax.set_ylabel("Share of days with a bigger loss (log scale)")
+        ax.legend(loc="upper right")
+        ax.set_title("Large losses: the t simulation stays much closer to actual days than the normal one", pad=14)
+        self._save(fig, "p3_01_tail_probability.png")
+
+    def mc_convergence(self, alpha=0.99, sizes=(1_000, 3_000, 10_000, 30_000, 100_000), n_seeds=30):
+        """Repeat the t simulation with different seeds and show how much VaR and ES move."""
+        r, w = self.p.asset_returns, self.p.weights
+        rows = []
+        for size in sizes:
+            for s in range(n_seeds):
+                m = MonteCarloSimulation(size, seed=s, dist="t").fit(r, w)
+                rows.append({"n_sims": size, "seed": s, "VaR": m.var(alpha) * self.p.value,
+                             "ES": m.es(alpha) * self.p.value})
+        d = pd.DataFrame(rows)
+        fig, axes = plt.subplots(1, 2, sharey=True)
+        for ax, kind in zip(axes, ["VaR", "ES"]):
+            g = d.groupby("n_sims")[kind]
+            for i, size in enumerate(sizes):
+                v = d.loc[d.n_sims == size, kind]
+                ax.scatter(np.full(len(v), i), v, s=34, alpha=0.5, lw=0, color=METHOD_COLOR["Monte Carlo (t)"])
+                ax.text(i, v.max() + 110, f"\u00b1{_usd(g.std()[size])}", ha="center", fontsize=12)
+            ax.plot(range(len(sizes)), g.mean().to_numpy(), color=INK, lw=1.6, label=f"Average of {n_seeds} runs")
+            ax.set_xticks(range(len(sizes)), [f"{s:,}" for s in sizes])
+            ax.set_xlabel("Simulated days per run")
+            ax.set_title(f"{kind} {alpha:.0%}", fontsize=16)
+            ax.yaxis.set_major_formatter(lambda v, _: f"${v / 1000:.0f}k")
+            ax.grid(axis="x", visible=False)
+        axes[0].set_ylabel(f"1-day loss on {_usd(self.p.value)}")
+        axes[0].legend(loc="upper right")
+        self._suptitle(fig, "Monte Carlo (t) results settle down as the number of simulations grows")
+        self._save(fig, "p3_02_mc_convergence.png",
+                   f"Each dot = one run with a different random seed. \u00b1 = standard deviation of the {n_seeds} runs.")
+        return d
 
     def method_comparison(self, table):
         """table = models.compare(..., value=...) -> grouped bars, one colour per method."""

@@ -13,7 +13,7 @@ Every model has the same interface, so the backtest can swap them freely:
 """
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy import optimize, stats
 
 
 class RiskModel:
@@ -95,29 +95,88 @@ class ParametricNormal(RiskModel):
         return -self.mu_p + self.sigma_p * stats.norm.pdf(z) / (1 - alpha)
 
 
-class MonteCarloSimulation(RiskModel):
-    """Step 3c - TODO (teammate).
+def fit_multivariate_t(x, df=None):
+    """Maximum-likelihood fit of a multivariate Student-t. Returns (mu, scale, df).
 
-    Keep the same interface: fit() stores what is needed, then var()/es() work
-    like the other two models. Stock correlations must be kept (simulate the
-    stocks jointly, not one by one). Use a fixed seed so results repeat.
+    For a fixed df, mu and the scale matrix come from the EM fixed point, which gives
+    extreme days a smaller weight. If df is None, it is the value with the highest likelihood.
+    Note: scale is not the covariance. cov = scale * df / (df - 2), for df > 2.
+    """
+    x = np.asarray(x, dtype=float)
+    n, k = x.shape
+
+    def em(nu):
+        mu, scale = x.mean(axis=0), np.cov(x, rowvar=False).reshape(k, k)
+        for _ in range(500):
+            d = x - mu
+            u = (nu + k) / (nu + np.sum(d @ np.linalg.inv(scale) * d, axis=1))
+            mu_new = u @ x / u.sum()
+            d = x - mu_new
+            scale_new = (u[:, None] * d).T @ d / n
+            done = np.abs(scale_new - scale).max() < 1e-7 * np.abs(scale).max()
+            mu, scale = mu_new, scale_new
+            if done:
+                break
+        return mu, scale
+
+    if df is None:
+        def neg_loglik(nu):
+            mu, scale = em(nu)
+            return -stats.multivariate_t.logpdf(x, mu, scale, df=nu).sum()
+        df = float(optimize.minimize_scalar(neg_loglik, bounds=(2.1, 50), method="bounded",
+                                            options={"xatol": 0.01}).x)
+    return (*em(df), df)
+
+
+class MonteCarloSimulation(RiskModel):
+    """Simulate the stocks jointly, then read VaR and ES from the simulated portfolio losses.
+
+    dist="t"       multivariate Student-t (fat tails), fitted by maximum likelihood
+    dist="normal"  multivariate normal; gives about the same answer as ParametricNormal
+
+    Both start from correlated normal shocks: Y = Z C', with C C' = Sigma (Cholesky).
+      normal:  r = mu + Y
+      t:       r = mu + Y * sqrt(df / W), W ~ chi2(df). All stocks share the same W on a
+               simulated day, so a large shock hits them together.
+    The seed is fixed, so results repeat.
     """
 
-    name = "Monte Carlo"
-
-    def __init__(self, n_sims=100_000, seed=42):
+    def __init__(self, n_sims=100_000, seed=42, dist="t", df=None):
+        if dist not in ("t", "normal"):
+            raise ValueError("dist must be 't' or 'normal'")
         self.n_sims = n_sims
         self.seed = seed
+        self.dist = dist
+        self.df_input = df  # None = estimate it from the data
+        self.name = f"Monte Carlo ({dist})"
 
     def fit(self, asset_returns, weights):
-        raise NotImplementedError("Monte Carlo is not done yet")
+        r = pd.DataFrame(asset_returns)
+        w = np.asarray(weights, dtype=float)
+        if self.dist == "t":
+            self.mu, self.scale, self.df = fit_multivariate_t(r, self.df_input)
+        else:
+            self.mu, self.scale, self.df = r.mean().to_numpy(), r.cov().to_numpy(), np.inf
+
+        rng = np.random.default_rng(self.seed)
+        z = rng.standard_normal((self.n_sims, r.shape[1]))
+        y = z @ np.linalg.cholesky(self.scale).T
+        if self.dist == "t":
+            y *= np.sqrt(self.df / rng.chisquare(self.df, self.n_sims))[:, None]
+        self.losses = -((self.mu + y) @ w)
+        return self
+
+    def var(self, alpha):
+        return float(np.quantile(self.losses, alpha))
+
+    def es(self, alpha):
+        return float(self.losses[self.losses >= self.var(alpha)].mean())
 
 
 def compare(models, asset_returns, weights, alphas=(0.95, 0.99), value=None):
     """Fit each model on the same data and return one table.
 
     Rows = methods, columns = VaR 95%, VaR 99%, ES 95%, ES 99% (in $ if value is given).
-    Add MonteCarloSimulation() to the list once it is done.
     """
     rows = {}
     for m in models:

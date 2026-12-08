@@ -1,4 +1,4 @@
-"""Parts 1 and 2: data, returns, historical VaR/ES, parametric VaR/ES and normality check.
+"""Parts 1 to 3: data, returns, historical VaR/ES, parametric VaR/ES, normality check, Monte Carlo VaR/ES.
 
     python run.py              # use the saved CSVs in data/
     python run.py --download   # download again from Alpaca first (needs API keys)
@@ -9,7 +9,8 @@ from pathlib import Path
 import pandas as pd
 from scipy import stats
 
-from var_es import AlpacaLoader, HistoricalSimulation, ParametricNormal, Portfolio, compare
+from var_es import (AlpacaLoader, HistoricalSimulation, MonteCarloSimulation, ParametricNormal, Portfolio,
+                    compare)
 from var_es.plots import Charts
 
 TICKERS = ["JPM", "AAPL", "KO", "UNH"]
@@ -93,8 +94,25 @@ def main():
     hs = HistoricalSimulation().fit(p.asset_returns, p.weights)
     charts.portfolio_tail([hs, pn])
 
-    # comparison so far (Monte Carlo gets added here later)
-    table = compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights, ALPHAS, VALUE)
+    # ---------------- Part 3: Monte Carlo VaR/ES (normal and Student-t)
+    out3 = Path("results/part3")
+    out3.mkdir(parents=True, exist_ok=True)
+    mc_tables = [var_es_table(lambda d=d: MonteCarloSimulation(dist=d), p).assign(dist=d)
+                 for d in ("normal", "t")]
+    pd.concat(mc_tables).to_csv(out3 / "montecarlo_var_es.csv", index=False, float_format="%.6f")
+
+    mc_n = MonteCarloSimulation(dist="normal").fit(p.asset_returns, p.weights)
+    mc_t = MonteCarloSimulation(dist="t").fit(p.asset_returns, p.weights)
+    t_params = pd.DataFrame(mc_t.scale, index=p.tickers, columns=p.tickers)
+    t_params.insert(0, "df", mc_t.df)
+    t_params.insert(1, "location", mc_t.mu)
+    t_params.to_csv(out3 / "student_t_parameters.csv", float_format="%.10f")
+
+    charts.tail_probability([mc_n, mc_t])
+    charts.mc_convergence().to_csv(out3 / "convergence_99_usd.csv", index=False, float_format="%.2f")
+
+    # comparison of all methods
+    table = compare([HistoricalSimulation(), ParametricNormal(), mc_n, mc_t], p.asset_returns, p.weights, ALPHAS, VALUE)
     table.to_csv(out2 / "comparison_usd.csv", float_format="%.2f")
     charts.method_comparison(table)
 
