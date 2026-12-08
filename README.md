@@ -14,7 +14,7 @@ Group project: estimate the 1-day Value-at-Risk (VaR) and Expected Shortfall (ES
 | 1 | Download prices, stock and portfolio returns, historical simulation VaR/ES | done |
 | 2 | Parametric (normal) VaR/ES, check whether returns are normal | done |
 | 3 | Monte Carlo VaR/ES (normal and Student-t) | done |
-| 4 | Backtest all three methods (Kupiec test) and final comparison | TODO: `var_es/backtest.py` → `Backtester` |
+| 4 | Backtest all three methods (Kupiec test) and final comparison | done: `python run_backtest.py` |
 | 5 | Slides | figures in `figures/` |
 
 ### Setup
@@ -166,12 +166,37 @@ Part 3: `MonteCarloSimulation(dist="t")` (default) or `MonteCarloSimulation(dist
 simulate 100,000 days for the 4 stocks jointly with seed 42. For part 4, pass either one to the
 backtest; one refit on a 500-day window takes about 0.02 seconds.
 
-For part 4, fill in `Backtester.run` in `var_es/backtest.py`. Because all models share the same
-interface, the backtest can refit any of them on each rolling window:
+Part 4: run from the repository root (saved prices require no API key):
 
-```python
-model.fit(p.asset_returns.iloc[t - window:t], p.weights).var(0.99)   # forecast for day t
+```bash
+python run_backtest.py                          # historical, normal, MC Student-t
+python run_backtest.py --mc-dist normal         # optional Gaussian MC comparison
 ```
+
+The script makes one-day forecasts at 95% and 99% using a trailing 500-return
+window. For each test day t, the model fits only on observations t-500 through t-1,
+then compares the forecast with the actual loss on t (a breach means loss > VaR).
+For Student-t MC, degrees of freedom are fitted on the first training window and
+held fixed, while location and scale are re-estimated each day; this avoids
+looking ahead. MC uses 10,000 scenarios per day and seed 42. The default
+backtest has 2,243 out-of-sample test days. `--window` and `--sims` can be changed.
+
+Outputs in `results/part4/`: daily forecasts and breach flags for each method,
+`kupiec_summary.csv` (counts, rates, LR statistics, p-values), and
+`model_comparison.csv`. The last table labels the existing 100,000-draw
+full-sample VaR/ES estimates separately from rolling out-of-sample backtests.
+Under correct coverage, expected breach rates are 5% and 1%, respectively.
+A Kupiec p-value below 0.05 rejects correct *unconditional* coverage; a larger
+p-value does not prove accuracy or establish that breaches are independent.
+Small breach counts make the 99% test less powerful.
+
+Comparison for the presentation:
+
+| Method | Strength | Limitation |
+|---|---|---|
+| Historical simulation | Uses observed losses and captures past fat tails | Needs enough tail observations; reacts slowly to new volatility regimes |
+| Parametric normal | Fast, transparent analytical formula | Normal tails can understate extreme losses |
+| MC Student-t | Simulates joint correlated moves with fat tails | Requires distribution fitting and simulation; results depend on model and number of draws |
 
 ### Files
 
@@ -180,7 +205,8 @@ run.py                 runs parts 1 to 3
 var_es/data.py         AlpacaLoader: download and save data
 var_es/portfolio.py    Portfolio: returns and stock statistics
 var_es/models.py       HistoricalSimulation, ParametricNormal, MonteCarloSimulation, compare
-var_es/backtest.py     Backtester (TODO)
+var_es/backtest.py     Rolling Backtester and Kupiec test
+run_backtest.py        Builds all part 4 outputs
 var_es/plots.py        Charts: all figures
 data/                  raw and adjusted prices, corporate actions, metadata
 data/benchmark/        SPY, same format (market reference)
@@ -205,7 +231,7 @@ real price moves. Market data is from Alpaca and used for coursework only.
 | 1 | 下载数据，计算个股和组合收益率，历史模拟法 VaR/ES | 已完成 |
 | 2 | 正态参数法 VaR/ES，检验收益率是否服从正态分布 | 已完成 |
 | 3 | 蒙特卡洛 VaR/ES（正态和 t 分布） | 已完成 |
-| 4 | 三种方法的回测（Kupiec 检验）和最终对比 | 待完成：`var_es/backtest.py` 里的 `Backtester` |
+| 4 | 三种方法的回测（Kupiec 检验）和最终对比 | 已完成：运行 `python run_backtest.py` |
 | 5 | PPT | 图在 `figures/` |
 
 ### 设置
@@ -334,12 +360,17 @@ compare([HistoricalSimulation(), ParametricNormal()], p.asset_returns, p.weights
 第 3 部分：`MonteCarloSimulation(dist="t")`（默认）或 `MonteCarloSimulation(dist="normal")`，
 对 4 只股票联合模拟 100,000 天，随机种子 42。第 4 部分回测时可以直接传入其中一个。
 
-第 4 部分：在 `var_es/backtest.py` 里补全 `Backtester.run`。每个滚动窗口重新 `fit` 一次模型，
-用它预测下一天的 VaR，不能用到未来数据：
+第 4 部分：在仓库根目录运行 `python run_backtest.py`。默认使用过去 500 个交易日
+拟合模型，预测下一交易日的 95% 和 99% VaR，并检查实际损失是否超过预测值。
+默认比较历史模拟法、正态参数法、Student-t 蒙特卡洛法；运行
+`python run_backtest.py --mc-dist normal` 可改用正态蒙特卡洛。
+Student-t 的自由度仅用首次训练窗口估计，此后固定；均值和尺度按日重新拟合。
+默认每次蒙特卡洛预测使用 10,000 次模拟、随机种子 42。
 
-```python
-model.fit(p.asset_returns.iloc[t - window:t], p.weights).var(0.99)   # 预测第 t 天
-```
+输出在 `results/part4/`：每天的预测和突破标记、Kupiec 统计表、
+以及模型对比表。对比表将全样本 VaR/ES 与样本外回测明确分开。
+Kupiec 检验只检验突破总频率是否与预期的 5% 或 1% 一致；
+不能据此判断突破是否聚集，99% 水平的突破数量也较少。
 
 ### 文件
 
@@ -348,13 +379,15 @@ run.py                 运行第 1 至 3 部分
 var_es/data.py         AlpacaLoader：下载和保存数据
 var_es/portfolio.py    Portfolio：收益率和个股统计
 var_es/models.py       HistoricalSimulation、ParametricNormal、MonteCarloSimulation、compare
-var_es/backtest.py     Backtester（待完成）
+var_es/backtest.py     滚动回测和 Kupiec 检验
+run_backtest.py        运行第 4 部分并生成表格
 var_es/plots.py        Charts：所有图
 data/                  原始和复权价格、公司行为、元数据
 data/benchmark/        SPY，格式相同（市场参考）
 results/part1/         收益率、统计量、历史法 VaR/ES
 results/part2/         正态法 VaR/ES、均值/标准差、协方差矩阵、正态性检验、对比表
 results/part3/         蒙特卡洛 VaR/ES、t 分布参数、收敛结果
+results/part4/         每日回测、Kupiec 检验、方法对比
 figures/               图（16:9）
 ```
 
