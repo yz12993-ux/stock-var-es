@@ -48,7 +48,7 @@ def main():
             summaries.append(Backtester.summary(forecasts, a, name))
 
     summary = pd.DataFrame(summaries)
-    summary.to_csv(output / "kupiec_summary.csv", index=False, float_format="%.6f")
+    summary.to_csv(output / "kupiec_summary.csv", index=False, float_format="%.10g")
 
     # The team's existing 100,000-draw table is an in-sample comparison.
     # If using a different MC distribution, calculate the matching table.
@@ -68,7 +68,7 @@ def main():
             row["full_sample_ES_$"] = comparison.loc[method, f"ES {a:.0%}"]
         rows.append(row)
     pd.DataFrame(rows).to_csv(output / "model_comparison.csv", index=False,
-                              float_format="%.6f")
+                              float_format="%.10g")
     print(summary[["method", "alpha", "observations", "breaches",
                    "expected_breaches", "breach_rate", "kupiec_lr",
                    "kupiec_p_value", "reject_5pct"]].to_string(index=False))
