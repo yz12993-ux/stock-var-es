@@ -1,0 +1,65 @@
+FRE6083 — Reference speaking scripts (7-slide version)
+
+SLIDE 1: Value-at-Risk & Expected Shortfall
+
+HEIDI — 1 minute
+
+REFERENCE SCRIPT — adapt freely.
+Our project asks how different methodologies estimate portfolio tail risk and how reliable their forecasts are. We use a $100,000 equal-weighted portfolio of four stocks across different sectors. The mean pairwise correlation is 0.34, and diversification reduces volatility by about 29% relative to the weighted average of individual stock volatilities. But diversification does not eliminate tail risk. Using adjusted daily prices from Alpaca, we calculate simple stock returns, average them with equal weights and define loss as negative portfolio return. With 2,743 daily returns, we estimate one-day VaR and ES at 95% and 99%. We compare three methods and four model configurations, then evaluate VaR forecasts through backtesting.
+
+
+
+SLIDE 2: Historical Simulation & Tail Risk
+
+YUANG — 2 minutes
+
+REFERENCE SCRIPT — adapt freely.
+Historical Simulation uses observed portfolio losses directly. VaR is the empirical loss quantile, and we estimate ES by averaging losses at or beyond that threshold. Our one-day estimates are shown in the table: historical 99% VaR is about $3,108, and 99% ES is about $4,970. Only the 28 worst days out of 2,743 enter that 99% ES calculation, which illustrates the method's dependence on the historical sample. We also examined diversification from a tail-risk perspective. Portfolio ES is 25.7% lower than the weighted sum of stand-alone stock ES estimates. But equal investment weights do not imply equal risk contributions: UNH contributes about 35% of portfolio ES with only 25% weight. The contribution chart uses each stock's weighted losses on the portfolio's worst days. Historical Simulation is transparent, but it depends on how representative past losses are of future risks. Next, we compare it with an analytical Normal model.
+
+
+
+SLIDE 3: Parametric Normal & Distributional Diagnostics
+
+YUANG — 2 minutes
+
+REFERENCE SCRIPT — adapt freely.
+Parametric Normal assumes normally distributed portfolio returns. We estimate the portfolio mean and standard deviation and use the analytical formulas for VaR and ES. Comparing the rows, Normal produces a higher 95% VaR, but a lower 99% VaR than Historical Simulation. Its 99% ES is about 39% lower. To understand why, look at the portfolio Q-Q plot. Both tails deviate from the normal reference line. Excess kurtosis is 16.19, much higher than the normal benchmark of zero; skewness is negative and the Jarque-Bera test strongly rejects normality. This is evidence of non-normal historical returns, not a direct test of forecast accuracy. The method is simple and efficient, but its distributional assumptions can be restrictive in the extreme tail. These findings motivate the alternative distribution in Monte Carlo.
+
+
+
+SLIDE 4: Monte Carlo Simulation
+
+HAOTING — 4 minutes
+
+REFERENCE SCRIPT — adapt freely.
+Following the previous findings, we use Monte Carlo Simulation to explore alternative probability distributions. For the Normal model, we estimate the mean vector and covariance matrix and use a Cholesky factor to generate correlated stock returns. For the Student-t model, we fit location, scale and degrees of freedom, approximately 3.39, and use a common chi-square scaling of correlated Gaussian draws to generate heavier-tailed joint scenarios. We generate 100,000 scenarios per model, apply the same portfolio weights and calculate VaR and ES from simulated losses. Normal Monte Carlo closely matches the analytical Normal results. Student-t raises 99% ES by about 40.6%, although its 95% VaR is lower. The original tail probability plot shows the observed and simulated exceedance frequencies on a log scale. Student-t stays closer to observed large-loss frequencies over much of the tail, though differences remain. We also repeat simulations at five sizes with 30 random seeds each. As the number of scenarios rises from 1,000 to 100,000, the standard deviation of 99% ES estimates falls from about $1,228 to $79. The intermediate points show the downward trend. Larger simulation samples improve numerical precision, not necessarily forecast accuracy. Monte Carlo offers flexibility, but it still depends on the underlying fitted probability model. Next, does better historical tail representation lead to reliable forecasts?
+
+
+
+SLIDE 5: Out-of-sample VaR Backtesting
+
+KASHISH — 4 minutes
+
+REFERENCE SCRIPT — adapt freely.
+We use the previous 500 trading days to estimate one-day-ahead VaR, move the window forward by one day and compare the forecast with the realized loss. The animation illustrates this rolling process using only prior data. We obtain 2,243 out-of-sample forecasts per model and confidence level. For Student-t we use 10,000 draws per forecast, with degrees of freedom fixed from the initial window and location and scale refitted. An exception occurs when the actual loss exceeds forecast VaR. At the 95% and 99% levels, the expected numbers of exceptions are 112.15 and 22.43. The Kupiec test evaluates whether the observed exception probability equals the nominal probability, using a 5% significance level. The chart shows observed exceptions divided by expected exceptions; one is the target. All three tested models exceed it at both levels. At 95%, Normal is the only model whose coverage is not rejected, with 122 exceptions and a p-value of 0.346. At 99%, Normal has 63 exceptions, while Historical and Student-t each have 38. Both are closer to the target but still rejected. No tested model achieves adequate unconditional coverage at both levels. MC Normal is not included in the current formal backtest. The test evaluates exception frequency, not timing or ES accuracy. These results motivate further analysis of the differences between risk models.
+
+
+
+SLIDE 6: Understanding Model Differences
+
+HEIDI — 2 min 40 sec
+
+REFERENCE SCRIPT — adapt freely.
+After seeing the different risk estimates, I wanted to understand whether these differences came mainly from the estimation technique or from the fitted probability model. I compared Monte Carlo results with analytical benchmarks under the same fitted distributions. At 99% ES, the deviations are about $15 and $27, whereas changing the fitted analytical model gives a difference of about $1,240. This suggests that fitted-model differences matter more than the observed numerical deviations here.
+Another interesting observation was that Normal gives a higher VaR at 95%, but a lower VaR at 99%, than Historical. So I extended our comparison to eight confidence levels. The VaR curves cross and the ES estimates diverge in the extreme tail; the two Normal curves nearly overlap.
+But that raised another question: are the models actually disagreeing more, or are we simply looking at larger numbers? To answer this, I divided the range of the four estimates by their mean. Interestingly, from 95% to 99%, relative VaR dispersion decreases slightly, from about 19% to 17%, while ES dispersion rises from around 16% to 51%. So model choice is especially consequential when estimating extreme tail severity in our study.
+
+
+
+SLIDE 7: Validation Insights & Conclusions
+
+HEIDI — 1 min 20 sec
+
+REFERENCE SCRIPT — adapt freely.
+Another observation came from backtesting. Historical and Student-t both had 38 exceptions at 99%, with identical Kupiec statistics. I wondered whether those exceptions occurred on the same days. I aligned their daily records: 35 dates were shared, and three were unique to each model. So equal unconditional coverage does not imply identical forecasting behavior.
+Putting our findings together, Historical is transparent but sample-dependent, Parametric Normal is efficient but has restrictive tails, and Monte Carlo is flexible but model-dependent and subject to sampling uncertainty. None of the three backtested models meets coverage at both confidence levels. Future work could incorporate dynamic volatility, alternative tail distributions and broader VaR and ES validation. Ultimately, the challenge is understanding when and why a risk model can be trusted.
