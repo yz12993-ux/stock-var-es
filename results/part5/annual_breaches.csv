@@ -1,0 +1,61 @@
+model,confidence,year,forecast_days,breaches,expected_breaches
+Historical,0.95,2017,2,0,0.1
+Historical,0.95,2018,251,36,12.55
+Historical,0.95,2019,252,7,12.6
+Historical,0.95,2020,253,27,12.65
+Historical,0.95,2021,252,1,12.6
+Historical,0.95,2022,251,21,12.55
+Historical,0.95,2023,250,2,12.5
+Historical,0.95,2024,252,10,12.6
+Historical,0.95,2025,250,21,12.5
+Historical,0.95,2026,230,10,11.5
+Historical,0.99,2017,2,0,0.02
+Historical,0.99,2018,251,10,2.51
+Historical,0.99,2019,252,2,2.52
+Historical,0.99,2020,253,12,2.53
+Historical,0.99,2021,252,0,2.52
+Historical,0.99,2022,251,4,2.51
+Historical,0.99,2023,250,0,2.5
+Historical,0.99,2024,252,1,2.52
+Historical,0.99,2025,250,7,2.5
+Historical,0.99,2026,230,2,2.3
+Parametric Normal,0.95,2017,2,0,0.1
+Parametric Normal,0.95,2018,251,30,12.55
+Parametric Normal,0.95,2019,252,9,12.6
+Parametric Normal,0.95,2020,253,24,12.65
+Parametric Normal,0.95,2021,252,1,12.6
+Parametric Normal,0.95,2022,251,20,12.55
+Parametric Normal,0.95,2023,250,2,12.5
+Parametric Normal,0.95,2024,252,9,12.6
+Parametric Normal,0.95,2025,250,20,12.5
+Parametric Normal,0.95,2026,230,7,11.5
+Parametric Normal,0.99,2017,2,0,0.02
+Parametric Normal,0.99,2018,251,18,2.51
+Parametric Normal,0.99,2019,252,6,2.52
+Parametric Normal,0.99,2020,253,16,2.53
+Parametric Normal,0.99,2021,252,0,2.52
+Parametric Normal,0.99,2022,251,9,2.51
+Parametric Normal,0.99,2023,250,0,2.5
+Parametric Normal,0.99,2024,252,1,2.52
+Parametric Normal,0.99,2025,250,9,2.5
+Parametric Normal,0.99,2026,230,4,2.3
+MC Student-t,0.95,2017,2,0,0.1
+MC Student-t,0.95,2018,251,32,12.55
+MC Student-t,0.95,2019,252,10,12.6
+MC Student-t,0.95,2020,253,30,12.65
+MC Student-t,0.95,2021,252,2,12.6
+MC Student-t,0.95,2022,251,22,12.55
+MC Student-t,0.95,2023,250,2,12.5
+MC Student-t,0.95,2024,252,9,12.6
+MC Student-t,0.95,2025,250,28,12.5
+MC Student-t,0.95,2026,230,10,11.5
+MC Student-t,0.99,2017,2,0,0.02
+MC Student-t,0.99,2018,251,11,2.51
+MC Student-t,0.99,2019,252,2,2.52
+MC Student-t,0.99,2020,253,14,2.53
+MC Student-t,0.99,2021,252,0,2.52
+MC Student-t,0.99,2022,251,2,2.51
+MC Student-t,0.99,2023,250,0,2.5
+MC Student-t,0.99,2024,252,1,2.52
+MC Student-t,0.99,2025,250,6,2.5
+MC Student-t,0.99,2026,230,2,2.3

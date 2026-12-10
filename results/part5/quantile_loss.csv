@@ -1,0 +1,7 @@
+model,confidence,observations,mean_quantile_loss_usd
+Historical,0.95,2243,155.5723431
+Historical,0.99,2243,59.20100492
+Parametric Normal,0.95,2243,156.8819201
+Parametric Normal,0.99,2243,62.23288709
+MC Student-t,0.95,2243,155.5355011
+MC Student-t,0.99,2243,58.11017059

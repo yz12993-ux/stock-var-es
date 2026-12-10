@@ -1,0 +1,7 @@
+confidence,model_a,model_b,breaches_a,breaches_b,shared,a_only,b_only,union,jaccard
+0.95,Historical,Parametric Normal,135,122,116,19,6,141,0.8226950355
+0.95,Historical,MC Student-t,135,145,129,6,16,151,0.8543046358
+0.95,Parametric Normal,MC Student-t,122,145,122,0,23,145,0.8413793103
+0.99,Historical,Parametric Normal,38,63,38,0,25,63,0.6031746032
+0.99,Historical,MC Student-t,38,38,35,3,3,41,0.8536585366
+0.99,Parametric Normal,MC Student-t,63,38,37,26,1,64,0.578125
