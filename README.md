@@ -15,7 +15,7 @@ Group project: estimate the 1-day Value-at-Risk (VaR) and Expected Shortfall (ES
 | 2 | Parametric (normal) VaR/ES, check whether returns are normal | done |
 | 3 | Monte Carlo VaR/ES (normal and Student-t) | done |
 | 4 | Backtest all three methods (Kupiec test) and final comparison | done: `python run_backtest.py` |
-| 5 | Slides | figures in `figures/` |
+| 5 | Comparative model analysis and final presentation | done: `python run_comparative_analysis.py` |
 
 ### Setup
 
@@ -213,6 +213,47 @@ Comparison for the presentation:
 | Parametric normal | Fast, transparent analytical formula | Normal tails can understate extreme losses |
 | MC Student-t | Simulates joint correlated moves with fat tails | Requires distribution fitting and simulation; results depend on model and number of draws |
 
+### Part 5: Comparative model analysis and conclusions
+
+Building on parts 1 to 4, this part investigates why the risk estimates differ across models
+and what the backtest results reveal beyond unconditional coverage.
+
+| Investigation | Main finding | Results |
+|---|---|---|
+| Source of model differences | For 99% ES, the absolute deviations between analytical and Monte Carlo estimates are $14.91 (Normal) and $26.55 (Student-t), versus $1,239.62 between the two analytical estimates under their respective fitted models. | [Analytical verification](results/part5/analytical_verification.csv) |
+| Confidence sensitivity | Extending the comparison from two to eight confidence levels (90%–99.5%) shows that VaR rankings can change and ES estimates diverge as confidence increases. Relative conservatism depends on the confidence level and risk measure. | [Confidence sensitivity](results/part5/confidence_sensitivity.csv) |
+| Relative model dispersion | Using (max − min) / mean across the four configurations, relative dispersion from 95% to 99% decreases from 19.3% to 16.5% for VaR, but increases from 16.2% to 50.9% for ES. | [Model dispersion](results/part5/model_dispersion.csv) |
+| Exception overlap | Historical simulation and MC Student-t have 38 breaches each at 99% VaR, but only 35 dates overlap. Identical unconditional coverage statistics can conceal different forecasting behavior. | [Exception overlap](results/part5/exception_overlap.csv) |
+
+The analytical comparison is conditional on the fitted models and the observed simulation runs.
+Relative dispersion is a descriptive measure of disagreement, not a forecast error rate.
+Exception overlap is a supplementary diagnostic, not a formal test of model superiority.
+
+Overall, no single model is universally superior. Better historical tail representation does not
+guarantee better out-of-sample forecasts. Model choice should consider distributional assumptions,
+confidence levels, risk measures and backtesting performance. Possible extensions include dynamic
+volatility models, alternative tail distributions, conditional coverage tests and ES validation.
+
+To reproduce Part 5, run these commands from the repository root after installing the dependencies:
+
+```bash
+python run.py
+python run_backtest.py
+python run_comparative_analysis.py
+```
+
+Use the default backtest configuration before running Part 5, since optional backtest settings
+can overwrite Part 4 outputs. The script checks the 16 full-sample risk estimates and six Kupiec
+statistics, then saves comparison tables in `results/part5/` and figures as `figures/p5_*.png`.
+No API key is needed when using the saved data.
+
+Figures: [Analytical verification](figures/p5_analytical_validation.png),
+[VaR sensitivity](figures/p5_confidence_var.png), [ES sensitivity](figures/p5_confidence_es.png),
+[Relative dispersion](figures/p5_relative_dispersion.png), [Exception overlap](figures/p5_exception_overlap.png),
+[Breach ratios](figures/p5_breach_ratio.png).
+
+[Final presentation (PPTX)](Presentation/Group6_final_presentation.pptx)
+
 ### Files
 
 ```
@@ -222,12 +263,15 @@ var_es/portfolio.py    Portfolio: returns and stock statistics
 var_es/models.py       HistoricalSimulation, ParametricNormal, MonteCarloSimulation, compare
 var_es/backtest.py     Rolling Backtester and Kupiec test
 run_backtest.py        Builds all part 4 outputs
+run_comparative_analysis.py  Builds part 5 comparisons and figures
 var_es/plots.py        Charts: all figures
 data/                  raw and adjusted prices, corporate actions, metadata
 data/benchmark/        SPY, same format (market reference)
 results/part1/         returns, statistics, historical VaR/ES
 results/part2/         normal VaR/ES, mean/std, covariance matrix, normality tests, comparison
 results/part3/         Monte Carlo VaR/ES, Student-t parameters, convergence runs
+results/part5/         comparative analysis and diagnostics
+Presentation/Group6_final_presentation.pptx  final presentation
 figures/               PNG figures (16:9)
 ```
 
@@ -247,7 +291,7 @@ real price moves. Market data is from Alpaca and used for coursework only.
 | 2 | 正态参数法 VaR/ES，检验收益率是否服从正态分布 | 已完成 |
 | 3 | 蒙特卡洛 VaR/ES（正态和 t 分布） | 已完成 |
 | 4 | 三种方法的回测（Kupiec 检验）和最终对比 | 已完成：运行 `python run_backtest.py` |
-| 5 | PPT | 图在 `figures/` |
+| 5 | 跨模型比较分析与最终展示 | 已完成：运行 `python run_comparative_analysis.py` |
 
 ### 设置
 
@@ -391,6 +435,43 @@ Kupiec 检验只检验突破总频率是否与预期的 5% 或 1% 一致；
 预期约 22 次；历史模拟法和 t 分布蒙特卡洛都是 38 次。95% 水平下只有正态模型通过 Kupiec 检验。
 详细表格见 `results/part4/README.md`。
 
+### 第 5 部分：跨模型比较分析与结论
+
+在第 1 至 4 部分的基础上，进一步研究不同模型的风险估计为何存在差异，以及无条件覆盖率之外的回测信息。
+
+| 研究内容 | 主要发现 | 结果文件 |
+|---|---|---|
+| 模型差异来源（Source） | 对于 99% ES，正态分布和 Student-t 分布的解析值与蒙特卡洛模拟值的绝对差异分别为 $14.91 和 $26.55，而两个拟合模型的解析值相差 $1,239.62。 | [解析验证](results/part5/analytical_verification.csv) |
+| 置信水平敏感性（Pattern） | 将置信水平从两个扩展到八个（90%–99.5%），发现 VaR 的模型排序会变化，ES 的估计差距随置信水平提高而扩大。相对保守程度取决于置信水平与风险指标。 | [置信水平敏感性](results/part5/confidence_sensitivity.csv) |
+| 模型相对离散度（Magnitude） | 对四种配置计算（最大值 − 最小值）/ 平均值。从 95% 到 99%，VaR 的相对离散度由 19.3% 降至 16.5%，ES 则由 16.2% 升至 50.9%。 | [模型离散度](results/part5/model_dispersion.csv) |
+| 超限日期重合度（Reliability） | 在 99% VaR 下，历史模拟法和 Student-t 蒙特卡洛法均有 38 次超限，但仅 35 个日期重合。相同的无条件覆盖率统计结果不代表相同的预测行为。 | [超限日期重合度](results/part5/exception_overlap.csv) |
+
+解析比较的结论限于本研究的拟合模型和实际模拟结果。相对离散度是衡量模型估计分歧的描述性指标，
+而不是预测误差率。超限日期重合度是补充诊断，不能作为判断模型优劣的正式统计检验。
+
+总体而言，没有一种模型在所有场景下都最优。更好地刻画历史尾部损失，并不保证更好的样本外预测表现。
+模型选择需要结合分布假设、置信水平、风险指标及回测表现。未来可以进一步研究动态波动率模型、
+其他尾部分布、条件覆盖率检验及 ES 验证。
+
+安装依赖后，在仓库根目录依次运行以下命令，即可复现第 5 部分：
+
+```bash
+python run.py
+python run_backtest.py
+python run_comparative_analysis.py
+```
+
+运行第 5 部分之前，请使用默认回测配置，因为其他回测参数可能覆盖第 4 部分的结果文件。
+程序验证 16 项全样本风险估计和 6 项 Kupiec 统计结果，并将分析表格保存至 `results/part5/`，
+图表保存为 `figures/p5_*.png`。使用已保存的数据，无需 API key。
+
+图表：[解析验证](figures/p5_analytical_validation.png)、
+[VaR 置信水平敏感性](figures/p5_confidence_var.png)、[ES 置信水平敏感性](figures/p5_confidence_es.png)、
+[相对离散度](figures/p5_relative_dispersion.png)、[超限日期重合度](figures/p5_exception_overlap.png)、
+[超限比例](figures/p5_breach_ratio.png)。
+
+[最终展示 PPT](Presentation/Group6_final_presentation.pptx)
+
 ### 文件
 
 ```
@@ -400,6 +481,7 @@ var_es/portfolio.py    Portfolio：收益率和个股统计
 var_es/models.py       HistoricalSimulation、ParametricNormal、MonteCarloSimulation、compare
 var_es/backtest.py     滚动回测和 Kupiec 检验
 run_backtest.py        运行第 4 部分并生成表格
+run_comparative_analysis.py  运行第 5 部分并生成比较分析结果和图表
 var_es/plots.py        Charts：所有图
 data/                  原始和复权价格、公司行为、元数据
 data/benchmark/        SPY，格式相同（市场参考）
@@ -407,6 +489,8 @@ results/part1/         收益率、统计量、历史法 VaR/ES
 results/part2/         正态法 VaR/ES、均值/标准差、协方差矩阵、正态性检验、对比表
 results/part3/         蒙特卡洛 VaR/ES、t 分布参数、收敛结果
 results/part4/         每日回测、Kupiec 检验、方法对比
+results/part5/         跨模型比较分析与诊断结果
+Presentation/Group6_final_presentation.pptx  最终展示 PPT
 figures/               图（16:9）
 ```
 
